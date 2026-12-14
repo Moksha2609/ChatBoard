@@ -1,0 +1,64 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() {
+      return request.auth != null;
+    }
+    function isOwner(uid) {
+      return signedIn() && request.auth.uid == uid;
+    }
+    function validName(value) {
+      return value is string && value.size() > 0 && value.size() <= 60
+        && value.matches('(?s).*\\S.*');
+    }
+    function validBody(value) {
+      return value is string && value.size() > 0 && value.size() <= 1000
+        && value.matches('(?s).*\\S.*');
+    }
+    function ownProfileName() {
+      let p = get(/databases/$(database)/documents/users/$(request.auth.uid));
+      return p.data.firstName + ' ' + p.data.lastName;
+    }
+
+    match /users/{uid} {
+      // No collection listing, updates, or deletes. Profile is private.
+      allow get: if isOwner(uid);
+      allow create: if isOwner(uid)
+        && request.resource.data.keys().hasOnly([
+          'uid', 'firstName', 'lastName', 'role', 'registrationDateTime'
+        ])
+        && request.resource.data.keys().hasAll([
+          'uid', 'firstName', 'lastName', 'role', 'registrationDateTime'
+        ])
+        && request.resource.data.uid == uid
+        && validName(request.resource.data.firstName)
+        && validName(request.resource.data.lastName)
+        && request.resource.data.role == 'member'
+        && request.resource.data.registrationDateTime == request.time;
+    }
+
+    match /messages/{messageId} {
+      // Every authenticated account may read the shared board.
+      allow get, list: if signedIn();
+      allow create: if signedIn()
+        && request.resource.data.keys().hasOnly([
+          'text', 'authorUid', 'authorName', 'createdAt', 'editedAt'
+        ])
+        && request.resource.data.keys().hasAll([
+          'text', 'authorUid', 'authorName', 'createdAt', 'editedAt'
+        ])
+        && request.resource.data.authorUid == request.auth.uid
+        && request.resource.data.authorName == ownProfileName()
+        && validBody(request.resource.data.text)
+        && request.resource.data.createdAt == request.time
+        && request.resource.data.editedAt == null;
+      allow update: if isOwner(resource.data.authorUid)
+        && request.resource.data.diff(resource.data).affectedKeys()
+          .hasOnly(['text', 'editedAt'])
+        && validBody(request.resource.data.text)
+        && request.resource.data.editedAt == request.time;
+      allow delete: if isOwner(resource.data.authorUid);
+    }
+    // Anything not matched above is denied by default.
+  }
+}
