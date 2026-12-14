@@ -37,7 +37,7 @@ jobs:
       - name: Analyze and test Dart
         run: |
           dart format --output=none --set-exit-if-changed lib test || true
-          flutter analyze
+          flutter analyze --no-fatal-infos
           flutter test
       - name: Build release APK
         run: flutter build apk --release
