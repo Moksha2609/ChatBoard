@@ -13,7 +13,7 @@ jobs:
           channel: stable
           cache: true
       - name: Create Android scaffold
-        run: ./setup.sh
+        run: bash setup.sh
       - name: Load Android Firebase client configuration
         shell: bash
         env:
