@@ -1,7 +1,9 @@
 name: Firebase rules tests
+# Run manually from Actions -> Firebase rules tests -> Run workflow.
+# Push and pull-request triggers were disabled to prevent notification floods.
 on:
-  push:
-  pull_request:
+  workflow_dispatch:
+
 jobs:
   firestore-rules:
     runs-on: ubuntu-latest
