@@ -1,0 +1,20 @@
+name: Firebase rules tests
+on:
+  push:
+  pull_request:
+jobs:
+  firestore-rules:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '21'
+      - name: Install test dependencies
+        run: npm install --no-audit --no-fund
+      - name: Run Firebase Security Rules test suite
+        run: npm test
