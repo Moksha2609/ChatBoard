@@ -29,7 +29,7 @@ jobs:
             printf '%s' "$GOOGLE_SERVICES_JSON_B64" | base64 -d > "$config"
             python3 scripts/firebase_options_from_google_services.py \
               --input "$config" --output lib/firebase_options.dart \
-              --project chatboard-b98f3 --package com.example.chatboard
+              --project chatboard-b98f3 --package chatboard98.f3
           else
             echo 'Missing FIREBASE_OPTIONS_DART_B64 or GOOGLE_SERVICES_JSON_B64 repository secret.' >&2
             exit 1
