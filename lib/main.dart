@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'firebase_options.dart';
 import 'services.dart';
 
+const _writeWait = Duration(seconds: 8);
 const _primary = Color(0xFF4854D7);
 const _dark = Color(0xFF1B2440);
 const _emulator = bool.fromEnvironment('USE_EMULATOR');
@@ -378,7 +379,13 @@ class _ProfileGateState extends State<ProfileGate> {
           }
           final profile = snapshot.data;
           if (profile == null) {
-            return FinishProfile(uid: widget.uid, auth: widget.auth);
+            return ValueListenableBuilder<bool>(
+              valueListenable: widget.auth.registering,
+              builder: (context, registering, _) => registering
+                  ? const Scaffold(
+                      body: Center(child: CircularProgressIndicator()))
+                  : FinishProfile(uid: widget.uid, auth: widget.auth),
+            );
           }
           return BoardScreen(
             profile: profile,
@@ -586,7 +593,9 @@ class _BoardScreenState extends State<BoardScreen> {
       ),
     );
     if (updated != null && updated.isNotEmpty && mounted) {
-      await perform(() => widget.board.updateMessage(message.id, updated));
+      await perform(() => widget.board
+          .updateMessage(message.id, updated)
+          .timeout(_writeWait));
     }
   }
 
@@ -607,7 +616,9 @@ class _BoardScreenState extends State<BoardScreen> {
       ),
     );
     if (confirmed == true && mounted) {
-      await perform(() => widget.board.deleteMessage(message.id));
+      await perform(() => widget.board
+          .deleteMessage(message.id)
+          .timeout(_writeWait));
     }
   }
 
@@ -640,7 +651,7 @@ class _BoardScreenState extends State<BoardScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text('Hey, ' + widget.profile.firstName + ' 👋',
+                    Text('Hey, ${widget.profile.firstName} 👋',
                         style: const TextStyle(
                             fontSize: 23,
                             color: _dark,
@@ -685,6 +696,7 @@ class _BoardScreenState extends State<BoardScreen> {
                       );
                     }
                     return ListView.builder(
+                      reverse: true,
                       padding: const EdgeInsets.all(13),
                       itemCount: messages.length,
                       itemBuilder: (context, index) {

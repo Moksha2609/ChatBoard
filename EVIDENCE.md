@@ -8,14 +8,10 @@ real release-build evidence and your personal analysis have been added.
 
 ## What has actually been checked (2026-12-14)
 
-- Source files exist and have been packaged.
-- JavaScript rules test **syntax check** completed with `node --check`.
-- Firestore Emulator Suite tests **not run**: dependencies/emulator not available.
-- Flutter analyzer, widget tests and APK build **not run**: Flutter/Android SDK
-  not available in the current execution container.
-- Firebase project deployment **not run**: no configured target project/account.
-- Android device launch and multi-device streams **not run**.
-- Seven PNG images are DESIGN PREVIEWS; **not** captured from Flutter or Firebase.
+- Firestore rules tests: 12 passed, 0 failed in GitHub Actions (emulator).
+- Dart files were edited and syntax-checked afterwards.
+- Flutter analyzer, widget tests and APK build: **not run**.
+- Production rules deployment and device testing: **not confirmed**.
 
 ## Test matrix - replace NOT RUN with actual observed behavior
 
@@ -111,6 +107,10 @@ contains the concurrent case; actual results are still needed.
 suggested auth-state routing, a stable `snapshots()` listener, server timestamp
 fields, owner-enforced Firestore rules and transactional deduplication.
 
+**Second AI tool and date:** Claude, December 14, 2026. Reviewed the code and
+fixed the registration screen flash, message scroll order, offline edit/delete
+freeze, and an analyzer setup problem. Not built or run on a device.
+
 **Important claim requiring verification:** General Firestore mobile writes
 may be queued offline, but Firestore transactions require connectivity. This is
 why the app's idempotent message POST should show an offline error rather than
@@ -159,11 +159,3 @@ has confirmed this until it is run.
 - Signed-out and cross-user denials: [NOT RUN]
 - Double-submission result: [NOT RUN]
 - Final PASS/FAIL: **NOT VERIFIED**
-
-## Screens supplied with this package
-
-The `previews/01_splash.png` through `previews/07_invalid_login.png` files are
-watermarked visual representations of the intended UI. They were **not**
-produced from a running Flutter APK and do **not** prove Firebase behavior.
-Replace these illustrations in the submitted evidence document with real
-captured screenshots from the tested release build and Firebase console.

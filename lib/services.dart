@@ -1,5 +1,8 @@
+import 'dart:async';
+
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:flutter/foundation.dart';
 
 /// Firebase Auth proves identity; Firestore rules independently authorize access.
 class AuthService {
@@ -11,6 +14,10 @@ class AuthService {
   final FirebaseFirestore _db;
 
   User? get currentUser => _auth.currentUser;
+
+  /// True while register() runs. Auth reports the new user before the profile
+  /// is saved, so the UI must not offer profile repair during this window.
+  final ValueNotifier<bool> registering = ValueNotifier<bool>(false);
   late final Stream<User?> authState = _auth.authStateChanges();
 
   Future<void> register({
@@ -19,16 +26,21 @@ class AuthService {
     required String firstName,
     required String lastName,
   }) async {
-    final credential = await _auth.createUserWithEmailAndPassword(
-      email: email.trim(), password: password,
-    );
-    final uid = credential.user?.uid;
-    if (uid == null) throw StateError('Registration did not return a user ID.');
-    // Firebase Auth and Firestore are separate services, so they cannot share
-    // a transaction. ProfileGate repairs an interrupted profile creation.
-    await ensureProfile(UserProfile(
-      uid: uid, firstName: firstName.trim(), lastName: lastName.trim(),
-    ));
+    registering.value = true;
+    try {
+      final credential = await _auth.createUserWithEmailAndPassword(
+        email: email.trim(), password: password,
+      );
+      final uid = credential.user?.uid;
+      if (uid == null) throw StateError('Registration did not return a user ID.');
+      // Firebase Auth and Firestore are separate services, so they cannot share
+      // a transaction. ProfileGate repairs an interrupted profile creation.
+      await ensureProfile(UserProfile(
+        uid: uid, firstName: firstName.trim(), lastName: lastName.trim(),
+      ));
+    } finally {
+      registering.value = false;
+    }
   }
 
   Future<void> signIn(String email, String password) async {
@@ -134,7 +146,7 @@ class BoardService {
   String newRequestId() => _messages.doc().id;
 
   Stream<List<BoardMessage>> watchMessages() => _messages
-      .orderBy('createdAt')
+      .orderBy('createdAt', descending: true)
       .snapshots()
       .map((snapshot) => snapshot.docs.map(BoardMessage.fromDocument).toList());
 
@@ -193,11 +205,14 @@ String friendlyError(Object error) {
       case 'too-many-requests':
         return 'Too many attempts. Please try again later.';
       case 'permission-denied':
-        return 'Permission denied. You can only change your own posts.';
+        return 'Permission denied. You do not have access to do that.';
       case 'unavailable':
       case 'network-request-failed':
         return 'You appear to be offline. Reconnect and retry.';
     }
+  }
+  if (error is TimeoutException) {
+    return 'No connection yet. Your change will sync when you reconnect.';
   }
   if (error is ArgumentError) return error.message.toString();
   return 'Something went wrong. Please try again.';
