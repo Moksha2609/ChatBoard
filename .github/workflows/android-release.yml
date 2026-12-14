@@ -1,0 +1,48 @@
+name: Android release APK (manual - requires Firebase configuration)
+on:
+  workflow_dispatch:
+jobs:
+  build-apk:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+      - name: Create Android scaffold
+        run: ./setup.sh
+      - name: Load Android Firebase client configuration
+        shell: bash
+        env:
+          FIREBASE_OPTIONS_DART_B64: ${{ secrets.FIREBASE_OPTIONS_DART_B64 }}
+          GOOGLE_SERVICES_JSON_B64: ${{ secrets.GOOGLE_SERVICES_JSON_B64 }}
+        run: |
+          set -euo pipefail
+          if [[ -n "$FIREBASE_OPTIONS_DART_B64" ]]; then
+            printf '%s' "$FIREBASE_OPTIONS_DART_B64" | base64 -d > lib/firebase_options.dart
+          elif [[ -n "$GOOGLE_SERVICES_JSON_B64" ]]; then
+            config="$(mktemp)"
+            trap 'rm -f "$config"' EXIT
+            printf '%s' "$GOOGLE_SERVICES_JSON_B64" | base64 -d > "$config"
+            python3 scripts/firebase_options_from_google_services.py \
+              --input "$config" --output lib/firebase_options.dart \
+              --project chatboard-b98f3 --package com.example.chatboard
+          else
+            echo 'Missing FIREBASE_OPTIONS_DART_B64 or GOOGLE_SERVICES_JSON_B64 repository secret.' >&2
+            exit 1
+          fi
+      - name: Analyze and test Dart
+        run: |
+          dart format --output=none --set-exit-if-changed lib test || true
+          flutter analyze
+          flutter test
+      - name: Build release APK
+        run: flutter build apk --release
+      - uses: actions/upload-artifact@v4
+        with:
+          name: chatboard-android-release-untested
+          path: build/app/outputs/flutter-apk/app-release.apk
+          if-no-files-found: error
