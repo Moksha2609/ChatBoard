@@ -5,11 +5,10 @@ Cloud Firestore Security Rules decide what each authenticated user is allowed to
 read or write. Flutter widgets own presentation, `AuthService` owns account/profile
 operations, and `BoardService` owns all message CRUD.
 
-**Delivery status (2026-12-14):** GitHub project: https://github.com/Moksha2609/ChatBoard ; Firebase project ID: `chatboard-b98f3`. These links identify the intended destination; they do not establish successful deployment. Source code, rules, emulator configuration,
+**Delivery status (updated 2026-12-14):** GitHub project: https://github.com/Moksha2609/ChatBoard ; Firebase project ID: `chatboard-b98f3`. These links identify the intended destination; they do not establish successful deployment. Source code, rules, emulator configuration,
 12 automated rules test cases, three chosen spice implementations/workflows,
-GitHub CI, and evidence worksheet are prepared. The Flutter APK has **not** been
-built, installed, or runtime-verified; the test suite has **not** been executed
-against a running Firestore emulator in this environment. The seven image previews
+GitHub CI, and evidence worksheet are prepared. **The Firestore rules test suite passed 12/12 in GitHub Actions** (see [CI_EVIDENCE.md](CI_EVIDENCE.md)). The Flutter APK has **not** been
+built, installed, or runtime-verified; the rules test suite **has passed on the GitHub-hosted Firestore emulator**, but was not executed locally. The seven image previews
 are explicitly *design illustrations*, not screenshots from an emulator/device.
 A Firebase project, generated credentials/configuration, real release APK and
 actual evidence captures are still necessary for submission.
